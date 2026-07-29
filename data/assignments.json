@@ -1,8 +1,12 @@
 {
-  "ts": null,
+  "ts": "29/07/2026, 23:25:51",
   "version": "1.0",
   "shift_type": "WEEKDAY",
-  "shift_date": null,
-  "staffing_loaded": null,
+  "shift_date": "2026-07-29",
+  "staffing_loaded": "SAMPLE DATA",
+  "atrops_loaded": true,
+  "stem_loaded": true,
+  "ssp_loaded": true,
+  "sample_data": true,
   "cpts": []
 }
