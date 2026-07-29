@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- v202507292300 -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>BRS1 CPT Staffing Board</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #0d1117; color: #e6edf3; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+/* ── HEADER ── */
+.header { background: linear-gradient(135deg, #1e3a5f, #1a2f50); border-bottom: 3px solid #f97316;
+          padding: 10px 24px; display: grid; grid-template-columns: 1fr auto 1fr;
+          align-items: center; gap: 12px; flex-shrink: 0; }
+.header-left { display: flex; align-items: center; gap: 16px; }
+.amazon-logo { font-size: 26px; font-weight: 900; color: #f97316; letter-spacing: -1px; font-style: italic; }
+.header-title { font-size: 20px; font-weight: 700; color: #fff; }
+.header-subtitle { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+.header-centre { display: flex; flex-direction: column; align-items: center; }
+.clock { font-size: 28px; font-weight: 700; color: #f97316; font-variant-numeric: tabular-nums; }
+.date-display { font-size: 12px; color: #9ca3af; text-align: center; }
+.header-right { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.tv-btn { background: #1f2937; border: 1px solid #374151; color: #9ca3af; padding: 8px 14px;
+          border-radius: 8px; font-size: 13px; cursor: pointer; display: flex; align-items: center;
+          gap: 6px; transition: all 0.2s; white-space: nowrap; text-decoration: none; }
+.tv-btn:hover { border-color: #f97316; color: #f97316; }
+
+/* ── NEXT CPT BANNER ── */
+.next-cpt-banner { display: none; flex-shrink: 0; padding: 10px 24px;
+                   grid-template-columns: 1fr auto 1fr; align-items: center;
+                   background: linear-gradient(135deg, #166534, #15803d);
+                   border-bottom: 3px solid #16a34a; }
+.next-cpt-banner.visible { display: grid; }
+.next-cpt-banner.warn { background: linear-gradient(135deg, #854d0e, #a16207); border-bottom-color: #facc15; animation: warnFlash 1.2s infinite; }
+.next-cpt-banner.imminent { background: linear-gradient(135deg, #7f1d1d, #991b1b); border-bottom-color: #ef4444; animation: urgentPulse 0.8s infinite; }
+@keyframes warnFlash { 0%,100%{opacity:1;box-shadow:0 0 0 rgba(250,204,21,0);}50%{opacity:.85;box-shadow:0 0 18px rgba(250,204,21,.7);} }
+@keyframes urgentPulse { 0%,100%{opacity:1;}50%{opacity:.75;} }
+.next-cpt-left { display:flex;flex-direction:column;justify-content:center;padding-left:8px; }
+.next-cpt-centre { display:flex;justify-content:center;align-items:center; }
+.next-cpt-right { display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px;padding-right:8px; }
+.next-label { font-size:22px;color:#86efac;font-weight:800;text-transform:uppercase;letter-spacing:2px; }
+.next-label.warn { color:#fdba74; }
+.next-label.imminent { color:#fca5a5; }
+.next-time { font-size:48px;font-weight:900;color:#fff;letter-spacing:4px;line-height:1; }
+.next-countdown { font-size:32px;font-weight:800;color:#4ade80;font-variant-numeric:tabular-nums; }
+.next-countdown.warn { color:#fb923c; }
+.next-countdown.imminent { color:#f87171; }
+.next-info { font-size:14px;color:#86efac;margin-top:2px; }
+
+/* ── PROGRESS BAR ── */
+.progress-bar { height: 4px; background: #1f2937; flex-shrink: 0; }
+.progress-fill { height: 100%; background: #f97316; width: 0%; }
+
+/* ── TABS ── */
+.controls { background: #161b22; border-bottom: 1px solid #21262d; padding: 10px 24px;
+            display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; flex-shrink: 0;
+            align-items: center; justify-content: space-between; }
+.filter-tabs { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; }
+.tab-btn { padding: 6px 14px; border-radius: 20px; border: 1px solid #374151;
+           background: #1c2333; color: #6b7280; font-size: 13px; cursor: pointer;
+           white-space: nowrap; transition: all 0.2s; flex-shrink: 0; }
+.tab-btn:hover { border-color: #f97316; color: #f97316; }
+.tab-btn.active { background: #f97316; border-color: #f97316; color: #fff; font-weight: 600; }
+.tab-btn.tab-upcoming { border-color: #16a34a; color: #4ade80; }
+.tab-btn.tab-passed { border-color: #374151; color: #4b5563; opacity: 0.6; }
+.tab-btn.tab-warn { border-color: #f59e0b; color: #fbbf24; animation: tabPulse 1.2s infinite; }
+.tab-btn.tab-imminent { border-color: #ef4444; color: #f87171; animation: tabPulse 0.8s infinite; }
+@keyframes tabPulse { 0%,100%{opacity:1;}50%{opacity:.5;} }
+.stats-bar { font-size: 12px; color: #4b5563; white-space: nowrap; flex-shrink: 0; }
+.stats-bar span { color: #f97316; font-weight: 600; }
+
+/* ── BOARD ── */
+.board-wrap { flex: 1; overflow-y: auto; }
+.board { padding: 20px 24px; }
+
+/* ── CPT SECTIONS ── */
+.cpt-section { margin-bottom: 28px; transition: all 0.3s; }
+.cpt-section.is-upcoming { border: 2px solid #16a34a; border-radius: 14px; padding: 14px; background: rgba(22,163,74,.06); }
+.cpt-section.is-warn     { border: 2px solid #f59e0b; border-radius: 14px; padding: 14px; background: rgba(245,158,11,.08); animation: warnPulse 1.2s infinite; }
+.cpt-section.is-imminent { border: 2px solid #ef4444; border-radius: 14px; padding: 14px; background: rgba(239,68,68,.08); animation: sectionPulse 0.8s infinite; }
+.cpt-section.is-passed   { opacity: 0.35; }
+@keyframes sectionPulse { 0%,100%{background:rgba(239,68,68,.08);}50%{background:rgba(239,68,68,.16);} }
+@keyframes warnPulse { 0%,100%{background:rgba(245,158,11,.08);}50%{background:rgba(245,158,11,.15);} }
+.cpt-section-header { display:flex;align-items:center;gap:14px;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid #21262d;flex-wrap:wrap; }
+.cpt-time-badge { background:#f97316;color:#fff;font-size:20px;font-weight:800;padding:5px 18px;border-radius:8px;letter-spacing:1px; }
+.cpt-upcoming-badge { background:#16a34a; }
+.cpt-warn-badge { background:#d97706; }
+.cpt-imminent-badge { background:#dc2626; }
+.cpt-passed-badge { background:#374151; }
+.cpt-done-badge { background:#1d4ed8; }
+.cpt-status { font-size:13px; }
+.cpt-status.green { color:#4ade80;font-weight:600; }
+.cpt-status.amber { color:#f59e0b;font-weight:700; }
+.cpt-status.red   { color:#f87171;font-weight:700; }
+.cpt-status.done  { color:#60a5fa;font-weight:700; }
+.cpt-countdown { font-size:18px;font-weight:700;font-variant-numeric:tabular-nums; }
+.cpt-countdown.green { color:#4ade80; }
+.cpt-countdown.amber { color:#f59e0b; }
+.cpt-countdown.red   { color:#f87171; }
+.cpt-count { font-size:13px;color:#4b5563;margin-left:auto; }
+
+/* ── DONE STAMP ── */
+.done-stamp { display:none;align-items:center;gap:8px;background:#172554;border:2px solid #1d4ed8;
+              border-radius:8px;padding:5px 14px;font-size:13px;font-weight:700;color:#60a5fa; }
+.done-stamp.visible { display:flex; }
+
+/* ── SORT RUN CARDS ── */
+.runs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
+.run-card { background: #0f1923; border: 1px solid #21262d; border-radius: 12px; overflow: hidden; }
+.run-card.cpt-run { border-color: #f97316; }
+.run-card.sweeper-run { border-color: #374151; }
+.run-card.done-card { opacity: 0.5; border-color: #1d4ed8 !important; }
+.run-header { padding: 10px 14px; display: flex; align-items: center; gap: 10px;
+              background: #161b22; border-bottom: 1px solid #21262d; flex-wrap: wrap; }
+.run-sort-code { font-size: 16px; font-weight: 800; color: #fff; font-family: 'Courier New', monospace; }
+.run-type-badge { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 20px; }
+.cpt-flag { background: #f97316; color: #fff; }
+.sweeper-flag { background: #374151; color: #9ca3af; }
+.run-bay { font-size: 12px; color: #fbbf24; font-weight: 700; margin-left: auto; }
+.run-area-tag { font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 600; }
+.run-body { padding: 10px 14px 12px; }
+
+/* ── CHUTE ASSIGNMENT ROWS ── */
+.chute-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+.chute-assign-row { display: grid; grid-template-columns: 1.6fr 2fr 2.4fr;
+                    align-items: center; padding: 6px 8px; border-radius: 7px;
+                    background: #0d1117; border: 1px solid #21262d; gap: 6px; }
+.chute-assign-row.shortfall { border-color: #dc2626; background: rgba(220,38,38,.08); }
+.chute-id { font-size: 12px; font-weight: 700; color: #e2e8f0; font-family: 'Courier New', monospace;
+            background: #1e293b; border: 1px solid #2d3748; padding: 3px 7px; border-radius: 5px;
+            white-space: nowrap; display: inline-block; }
+.chute-area-label { font-size: 10px; color: #6b7280; }
+.assign-name { font-size: 13px; font-weight: 700; color: #f0fdf4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.assign-name.unassigned { color: #f87171; font-style: italic; }
+.assign-name.overflow { color: #facc15; }
+.assign-login { font-size: 9px; color: #4b5563; font-family: monospace; }
+
+/* ── SHORTFALL ALERT ── */
+.shortfall-bar { background: #450a0a; border: 1px solid #991b1b; border-radius: 7px;
+                 padding: 6px 12px; font-size: 12px; color: #fca5a5; font-weight: 600;
+                 margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+
+/* ── WAITING ── */
+#waiting { display:flex;flex-direction:column;align-items:center;justify-content:center;
+           flex:1;color:#6b7280;text-align:center;padding:40px; }
+
+/* ── TV MODE ── */
+body.tv-mode .runs-grid { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); }
+body.tv-mode .chute-id { font-size: 13px; }
+body.tv-mode .assign-name { font-size: 14px; }
+
+.debug-bar { background:#0d1117;color:#374151;font-size:10px;padding:2px 12px;flex-shrink:0;font-family:monospace; }
+
+/* ── ZONE COLOURS ── */
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <span class="amazon-logo">amazon</span>
+    <div>
+      <div class="header-title">&#128230; BRS1 CPT Staffing Board</div>
+      <div class="header-subtitle">FC Shipping &mdash; Avonmouth, Bristol &nbsp;&bull;&nbsp;
+        <span id="tvLastUpdated" style="color:#4ade80">Waiting&hellip;</span></div>
+    </div>
+  </div>
+  <div class="header-centre">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date-display" id="dateDisplay"></div>
+  </div>
+  <div class="header-right">
+    <button class="tv-btn" onclick="toggleFullscreen()">&#x26F6; Fullscreen</button>
+    <a class="tv-btn" href="index.html">&#9998; Admin</a>
+  </div>
+</div>
+
+<!-- NEXT CPT BANNER -->
+<div class="next-cpt-banner" id="nextBanner">
+  <div class="next-cpt-left">
+    <div class="next-label" id="nextLabel">NEXT CPT</div>
+    <div class="next-info" id="nextInfo"></div>
+  </div>
+  <div class="next-cpt-centre">
+    <div class="next-time" id="nextTime">--:--</div>
+  </div>
+  <div class="next-cpt-right">
+    <div class="next-countdown" id="nextCountdown">--</div>
+    <button class="tv-btn" onclick="scrollToNext()">&#8595; Jump</button>
+  </div>
+</div>
+
+<!-- PROGRESS BAR -->
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- TABS + STATS -->
+<div class="controls">
+  <div class="filter-tabs" id="filterTabs">
+    <button class="tab-btn active" id="allTabBtn">All CPTs</button>
+  </div>
+  <div class="stats-bar" id="statsBar"></div>
+</div>
+
+<!-- WAITING -->
+<div id="waiting">
+  <div style="font-size:56px;margin-bottom:16px">&#128225;</div>
+  <div style="font-size:20px;font-weight:700;color:#9ca3af;margin-bottom:8px">Waiting for staffing data</div>
+  <div style="font-size:13px">Run the BRS1 Staffing Tool to generate assignments</div>
+  <div id="pollStatus" style="font-size:12px;color:#4b5563;margin-top:12px">Checking&hellip;</div>
+</div>
+
+<!-- BOARD -->
+<div class="board-wrap" id="boardWrap" style="display:none">
+  <div class="board" id="cptSections"></div>
+</div>
+
+<div class="debug-bar" id="debugBar">Loading&hellip;</div>
+
+<script>
+var DATA_URL = "https://raw.githubusercontent.com/santojef/brs1-cpt-staffing/main/data/assignments.json";
+var _data = null;
+var _lastKey = null;
+var _activeTime = "all";
+var _lastAdvanced = null;
+var _shiftType = "WEEKDAY";
+var _liveTimer = null;
+var _scrollTimer = null;
+var _scrollSections = [];
+var _scrollIdx = 0;
+var _scrollDir = 1;
+var SCROLL_INTERVAL = 20000;
+
+/* ── ZONE COLOURS ── */
+var ZONE_COLORS = {
+  "Inner Flat":  "#0ea5e9",
+  "SP Flat":     "#8b5cf6",
+  "West Flat":   "#10b981",
+  "Inner Box":   "#f59e0b",
+  "South Flat":  "#ec4899",
+  "West Box":    "#14b8a6",
+  "South Box":   "#f97316",
+  "Bag Chutes":  "#06b6d4",
+  "Other":       "#6b7280"
+};
+var ZONE_ORDER = ["Inner Flat","West Flat","Inner Box","SP Flat","South Flat","West Box","South Box","Bag Chutes","Other"];
+
+/* ── HELPERS ── */
+function dbg(m){ document.getElementById("debugBar").textContent = new Date().toLocaleTimeString("en-GB") + " – " + m; }
+function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function shiftMins(t){
+  if(!t||t==="all") return -1;
+  var p=t.split(":"); var h=parseInt(p[0]), m=parseInt(p[1]); var tot=h*60+m;
+  if(_shiftType==="DAYS") return tot;
+  return tot>=20*60 ? tot : tot+24*60;
+}
+function nowShiftMins(){
+  var n=new Date(), m=n.getHours()*60+n.getMinutes();
+  if(_shiftType==="DAYS") return m;
+  return m<20*60 ? m+1440 : m;
+}
+function nowShiftSecs(){
+  var n=new Date(), s=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();
+  return s<20*3600 ? s+86400 : s;
+}
+function minsUntil(t){ return shiftMins(t)-nowShiftMins(); }
+function secsUntil(t){ return shiftMins(t)*60-nowShiftSecs(); }
+function fmtCountdown(s){
+  if(s<=0) return "NOW";
+  var h=Math.floor(s/3600), m=Math.floor((s%3600)/60), ss=s%60;
+  if(h>0) return h+"h "+String(m).padStart(2,"0")+"m";
+  return m+"m "+String(ss).padStart(2,"0")+"s";
+}
+
+function getStatus(t){
+  if(!t||t==="all") return "";
+  var nowN=nowShiftMins(), tm=shiftMins(t);
+  if(tm<nowN-5) return "passed";
+  if(tm<=nowN+10) return "imminent";
+  if(tm<=nowN+15) return "warn";
+  if(tm<=nowN+60) return "upcoming";
+  return "future";
+}
+
+/* ── CLOCK ── */
+function updateClock(){
+  var n=new Date();
+  document.getElementById("clock").textContent = n.toLocaleTimeString("en-GB");
+  document.getElementById("dateDisplay").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+updateClock(); setInterval(updateClock,1000);
+
+/* ── NEXT BANNER ── */
+function updateNextBanner(){
+  if(!_data||!_data.cpts||!_data.cpts.length) return;
+  var upcoming = _data.cpts.filter(function(c){ return !c.done && minsUntil(c.time)>=0; });
+  var banner = document.getElementById("nextBanner");
+  if(!upcoming.length){ banner.className="next-cpt-banner"; return; }
+  upcoming.sort(function(a,b){ return shiftMins(a.time)-shiftMins(b.time); });
+  var next = upcoming[0];
+  var sLeft = secsUntil(next.time);
+  var mLeft = Math.ceil(sLeft/60);
+  var flashCls = mLeft<=10?"imminent":mLeft<=15?"warn":"";
+  banner.className = "next-cpt-banner visible"+(flashCls?" "+flashCls:"");
+  var lbl=document.getElementById("nextLabel"), cd=document.getElementById("nextCountdown");
+  lbl.className = "next-label"+(flashCls?" "+flashCls:"");
+  cd.className = "next-countdown"+(flashCls?" "+flashCls:"");
+  lbl.innerHTML = mLeft<=10?"⚠️ CPT IMMINENT":mLeft<=15?"🟡 CPT IN 15 MIN":"NEXT CPT";
+  document.getElementById("nextTime").textContent = next.time;
+  var totalChutes = (next.runs||[]).reduce(function(s,r){ return s+(r.chutes||[]).length; },0);
+  var associates = {};
+  (next.runs||[]).forEach(function(r){ (r.chutes||[]).forEach(function(c){ if(c.login) associates[c.login]=1; }); });
+  document.getElementById("nextInfo").textContent = (next.runs||[]).length+" sorts · "+totalChutes+" chutes · "+Object.keys(associates).length+" associates";
+  cd.textContent = fmtCountdown(sLeft);
+}
+
+/* ── BUILD TABS ── */
+function buildTabs(){
+  if(!_data||!_data.cpts) return;
+  var el = document.getElementById("filterTabs");
+  el.innerHTML = "";
+  var allBtn = document.createElement("button");
+  allBtn.className = "tab-btn"+(_activeTime==="all"?" active":"");
+  allBtn.textContent = "All CPTs";
+  allBtn.onclick = function(){ filterTime("all", allBtn); };
+  el.appendChild(allBtn);
+  var sorted = _data.cpts.slice().sort(function(a,b){ return shiftMins(a.time)-shiftMins(b.time); });
+  sorted.forEach(function(cpt){
+    var ml=minsUntil(cpt.time), st=getStatus(cpt.time);
+    var isPast=st==="passed"||cpt.done;
+    var tabCls=isPast?"tab-passed":ml<=10?"tab-imminent":ml<=15?"tab-warn":"tab-upcoming";
+    var dot=isPast?"⚪ ":ml<=10?"🔴 ":ml<=15?"🟡 ":"🟢 ";
+    var btn=document.createElement("button");
+    btn.className="tab-btn "+tabCls+(_activeTime===cpt.time?" active":"");
+    btn.innerHTML=dot+cpt.time+(cpt.done?" ✓":"");
+    btn.setAttribute("data-time",cpt.time);
+    btn.onclick=(function(tt,b){ return function(){ filterTime(tt,b); }; })(cpt.time,btn);
+    el.appendChild(btn);
+  });
+}
+
+function filterTime(t, btn){
+  _activeTime=t;
+  document.querySelectorAll("#filterTabs .tab-btn").forEach(function(b){ b.classList.remove("active"); });
+  if(btn) btn.classList.add("active");
+  renderSections();
+  updateStats();
+}
+
+/* ── AUTO ADVANCE ── */
+function autoAdvance(){
+  if(!_data||!_data.cpts||!_data.cpts.length) return;
+  var sorted=_data.cpts.filter(function(c){ return !c.done; }).slice().sort(function(a,b){ return shiftMins(a.time)-shiftMins(b.time); });
+  if(!sorted.length) return;
+  var nowN=nowShiftMins();
+  var target=sorted[0];
+  for(var i=0;i<sorted.length;i++){
+    if(shiftMins(sorted[i].time)>nowN-1){ target=sorted[i]; break; }
+    if(i===sorted.length-1) target=sorted[i];
+  }
+  if(target.time===_lastAdvanced) return;
+  _lastAdvanced=target.time;
+  document.querySelectorAll("#filterTabs .tab-btn[data-time]").forEach(function(btn){
+    if(btn.getAttribute("data-time")===target.time) filterTime(target.time,btn);
+  });
+}
+
+/* ── UPDATE STATS ── */
+function updateStats(){
+  if(!_data||!_data.cpts) return;
+  var cpts = _activeTime==="all" ? _data.cpts : _data.cpts.filter(function(c){ return c.time===_activeTime; });
+  var totalRuns=0, totalChutes=0, associates={};
+  cpts.forEach(function(cpt){
+    (cpt.runs||[]).forEach(function(r){
+      totalRuns++;
+      (r.chutes||[]).forEach(function(c){
+        totalChutes++;
+        if(c.login) associates[c.login]=1;
+      });
+    });
+  });
+  document.getElementById("statsBar").innerHTML =
+    "<span>"+cpts.length+"</span> CPTs &nbsp;•&nbsp; <span>"+totalRuns+"</span> sorts &nbsp;•&nbsp; <span>"+totalChutes+"</span> chutes &nbsp;•&nbsp; <span>"+Object.keys(associates).length+"</span> associates";
+}
+
+/* ── RENDER ── */
+function renderSections(){
+  if(!_data||!_data.cpts) return;
+  var sec = document.getElementById("cptSections");
+  sec.innerHTML = "";
+  var cpts = _data.cpts.slice().sort(function(a,b){ return shiftMins(a.time)-shiftMins(b.time); });
+  var filtered = _activeTime==="all" ? cpts : cpts.filter(function(c){ return c.time===_activeTime; });
+  var allPassed = cpts.every(function(c){ return getStatus(c.time)==="passed"||c.done; });
+  if(_activeTime==="all" && !allPassed){
+    filtered = filtered.filter(function(c){ return !(getStatus(c.time)==="passed"||c.done); });
+  }
+
+  filtered.forEach(function(cpt){
+    var st = cpt.done?"done":getStatus(cpt.time);
+    var mLeft = minsUntil(cpt.time);
+    var sLeft = secsUntil(cpt.time);
+
+    var sectionCls = "cpt-section";
+    if(cpt.done) sectionCls+=" is-passed";
+    else if(st==="imminent") sectionCls+=" is-imminent";
+    else if(st==="warn") sectionCls+=" is-warn";
+    else if(st==="upcoming"||st==="future") sectionCls+=" is-upcoming";
+    else if(st==="passed") sectionCls+=" is-passed";
+
+    var badgeCls = cpt.done?"cpt-done-badge":st==="passed"?"cpt-passed-badge":st==="imminent"?"cpt-imminent-badge":st==="warn"?"cpt-warn-badge":"cpt-upcoming-badge";
+
+    var statusHtml = "";
+    if(cpt.done){ statusHtml="<div class='cpt-status done'>&#10003; Done</div>"; }
+    else if(st==="passed"){ statusHtml="<div class='cpt-status'>&#10003; Completed</div>"; }
+    else if(mLeft<=10){ statusHtml="<div class='cpt-status red'>🔴 IMMINENT</div><div class='cpt-countdown red'>"+fmtCountdown(sLeft)+"</div>"; }
+    else if(mLeft<=15){ statusHtml="<div class='cpt-status amber'>🟡 CPT in 15 min</div><div class='cpt-countdown amber'>"+fmtCountdown(sLeft)+"</div>"; }
+    else { statusHtml="<div class='cpt-status green'>🟢 Upcoming</div><div class='cpt-countdown green'>"+fmtCountdown(sLeft)+"</div>"; }
+
+    var totalRuns=(cpt.runs||[]).length;
+    var totalChutes=(cpt.runs||[]).reduce(function(s,r){ return s+(r.chutes||[]).length; },0);
+    var hasShortfall=(cpt.runs||[]).some(function(r){ return (r.chutes||[]).some(function(c){ return !c.login; }); });
+
+    var div = document.createElement("div");
+    div.className = sectionCls;
+    div.setAttribute("data-cpt-time", cpt.time);
+    div.id = "section-"+cpt.time.replace(":","");
+
+    var shortfallWarning = hasShortfall ? "<div style='background:#450a0a;border:1px solid #991b1b;border-radius:7px;padding:5px 10px;font-size:11px;color:#fca5a5;font-weight:700;margin-bottom:8px;'>⚠️ SHORTFALL — some chutes unassigned, AM/TL action needed</div>" : "";
+
+    div.innerHTML =
+      "<div class='cpt-section-header'>"+
+        "<div class='cpt-time-badge "+badgeCls+"'>"+esc(cpt.time)+"</div>"+
+        statusHtml+
+        (cpt.done?"<div class='done-stamp visible'>✓ Marked Done</div>":"")+
+        "<div class='cpt-count'>"+totalRuns+" sorts &nbsp;•&nbsp; "+totalChutes+" chutes"+(hasShortfall?"&nbsp;<span style='color:#f87171'>⚠️ SHORTFALL</span>":"")+"</div>"+
+      "</div>"+
+      shortfallWarning+
+      "<div class='runs-grid' id='runs-"+cpt.time.replace(":","")+"'></div>";
+    sec.appendChild(div);
+
+    var grid = document.getElementById("runs-"+cpt.time.replace(":",""));
+
+    // Group runs by area for display
+    var runsSorted = (cpt.runs||[]).slice().sort(function(a,b){
+      var ao=ZONE_ORDER.indexOf(a.area)||99, bo=ZONE_ORDER.indexOf(b.area)||99;
+      if(ao!==bo) return ao-bo;
+      return (a.sort_code||"").localeCompare(b.sort_code||"");
+    });
+
+    runsSorted.forEach(function(run){
+      var zcolor = ZONE_COLORS[run.area]||"#6b7280";
+      var runShortfall = (run.chutes||[]).some(function(c){ return !c.login; });
+      var card = document.createElement("div");
+      card.className = "run-card"+(run.is_cpt?" cpt-run":" sweeper-run")+(cpt.done?" done-card":"");
+
+      var chuteRows = (run.chutes||[]).map(function(c){
+        var nameCls = !c.login?"unassigned":c.overflow?"overflow":"";
+        return "<div class='chute-assign-row"+((!c.login)?" shortfall":"")+"'>"+
+          "<span class='chute-id'>"+esc(c.id)+"</span>"+
+          "<div class='owner-cell'>"+
+            "<div class='assign-name "+nameCls+"'>"+esc(c.name||"⚠️ Unassigned")+"</div>"+
+            (c.login?"<div class='assign-login'>"+esc(c.login)+"</div>":"")+
+          "</div>"+
+          "<span style='font-size:10px;color:"+zcolor+";font-weight:600;'>"+esc(run.area)+"</span>"+
+        "</div>";
+      }).join("");
+
+      card.innerHTML =
+        "<div class='run-header' style='border-left:4px solid "+zcolor+"'>"+
+          "<span class='run-sort-code'>"+esc(run.sort_code)+"</span>"+
+          "<span class='run-type-badge "+(run.is_cpt?"cpt-flag":"sweeper-flag")+"'>"+(run.is_cpt?"🚩 CPT":"🧹 Sweeper")+"</span>"+
+          "<span class='run-area-tag' style='background:"+zcolor+"22;color:"+zcolor+";border:1px solid "+zcolor+"55'>"+esc(run.area)+"</span>"+
+          (run.bay?"<span class='run-bay'>Bay "+esc(run.bay)+"</span>":"")+
+        "</div>"+
+        "<div class='run-body'>"+
+          "<div class='chute-list'>"+chuteRows+"</div>"+
+          (runShortfall?"<div class='shortfall-bar'>⚠️ Not enough associates — TL/AM to cover</div>":"")+
+        "</div>";
+      grid.appendChild(card);
+    });
+  });
+
+  buildScrollSections();
+  dbg("Rendered "+filtered.length+" CPT slots | tab="+_activeTime);
+}
+
+/* ── TV SCROLL ── */
+function buildScrollSections(){
+  _scrollSections = Array.from(document.querySelectorAll(".cpt-section:not(.is-passed)"));
+  _scrollSections.sort(function(a,b){ return shiftMins(a.getAttribute("data-cpt-time"))-shiftMins(b.getAttribute("data-cpt-time")); });
+}
+function startScroll(){
+  stopScroll();
+  buildScrollSections();
+  if(!_scrollSections.length) return;
+  _scrollIdx=0; _scrollDir=1;
+  scrollTo(0); animateProgress();
+  _scrollTimer=setInterval(function(){
+    buildScrollSections();
+    if(!_scrollSections.length) return;
+    var last=_scrollSections.length-1;
+    if(_scrollDir===1){
+      if(_scrollIdx>=last){ _scrollDir=-1; slowScroll(document.getElementById("boardWrap"),0,1800); animateProgress(); }
+      else { _scrollIdx++; scrollTo(_scrollIdx); animateProgress(); }
+    } else { _scrollDir=1; _scrollIdx=0; scrollTo(0); animateProgress(); }
+  }, SCROLL_INTERVAL);
+}
+function stopScroll(){
+  if(_scrollTimer){ clearInterval(_scrollTimer); _scrollTimer=null; }
+  var f=document.getElementById("progressFill"); if(f){ f.style.transition="none"; f.style.width="0%"; }
+}
+function scrollTo(idx){
+  buildScrollSections();
+  if(!_scrollSections.length) return;
+  idx=Math.max(0,Math.min(idx,_scrollSections.length-1));
+  var el=_scrollSections[idx], bw=document.getElementById("boardWrap");
+  var off=0, node=el;
+  while(node&&node!==bw){ off+=node.offsetTop; node=node.offsetParent; }
+  var isLast=idx===_scrollSections.length-1;
+  var y=isLast?Math.max(0,off+el.offsetHeight-bw.clientHeight):Math.max(0,off-8);
+  slowScroll(bw,y,1800);
+}
+function slowScroll(el,targetY,dur){
+  var startY=el.scrollTop, dist=targetY-startY;
+  if(Math.abs(dist)<2) return;
+  var t0=performance.now();
+  function ease(t){ return t<0.5?2*t*t:-1+(4-2*t)*t; }
+  function step(now){ var p=Math.min((now-t0)/dur,1); el.scrollTop=startY+dist*ease(p); if(p<1) requestAnimationFrame(step); }
+  requestAnimationFrame(step);
+}
+function animateProgress(){
+  var f=document.getElementById("progressFill"); if(!f) return;
+  f.style.transition="none"; f.style.width="0%";
+  setTimeout(function(){ f.style.transition="width "+SCROLL_INTERVAL+"ms linear"; f.style.width="100%"; },50);
+}
+function scrollToNext(){
+  var el=document.querySelector(".cpt-section.is-imminent,.cpt-section.is-warn,.cpt-section.is-upcoming");
+  if(el){ slowScroll(document.getElementById("boardWrap"),el.offsetTop-8,1000); }
+}
+function toggleFullscreen(){
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(function(){});
+  else document.exitFullscreen();
+}
+
+/* ── LIVE UPDATES ── */
+function startLive(){
+  if(_liveTimer) clearInterval(_liveTimer);
+  _liveTimer=setInterval(function(){
+    updateNextBanner();
+    autoAdvance();
+    // Update tab colours/countdowns
+    document.querySelectorAll("#filterTabs .tab-btn[data-time]").forEach(function(btn){
+      var t=btn.getAttribute("data-time");
+      var ml=minsUntil(t), st=getStatus(t);
+      var cpt=(_data.cpts||[]).find(function(c){ return c.time===t; });
+      var done=cpt&&cpt.done;
+      var isPast=done||st==="passed"||ml<-5;
+      var tabCls=isPast?"tab-passed":ml<=10?"tab-imminent":ml<=15?"tab-warn":"tab-upcoming";
+      var dot=isPast?"⚪ ":ml<=10?"🔴 ":ml<=15?"🟡 ":"🟢 ";
+      var isActive=btn.classList.contains("active");
+      btn.className="tab-btn "+tabCls+(isActive?" active":"");
+      btn.innerHTML=dot+t+(done?" ✓":"");
+    });
+    // Update countdown text in visible sections
+    document.querySelectorAll("[data-cpt-time]").forEach(function(el){
+      var t=el.getAttribute("data-cpt-time");
+      var mLeft=minsUntil(t), sLeft=secsUntil(t);
+      var cpt=(_data.cpts||[]).find(function(c){ return c.time===t; });
+      if(cpt&&cpt.done) return;
+      el.classList.remove("is-imminent","is-warn","is-upcoming","is-passed");
+      var st=getStatus(t);
+      if(st==="passed") el.classList.add("is-passed");
+      else if(mLeft<=10) el.classList.add("is-imminent");
+      else if(mLeft<=15) el.classList.add("is-warn");
+      else el.classList.add("is-upcoming");
+      var cd=el.querySelector(".cpt-countdown");
+      if(cd){ cd.textContent=fmtCountdown(sLeft); cd.className="cpt-countdown "+(mLeft<=10?"red":mLeft<=15?"amber":"green"); }
+    });
+  },1000);
+  // Full re-render every 60s
+  setInterval(function(){ if(_data){ buildTabs(); renderSections(); } },60000);
+}
+
+/* ── FETCH + POLL ── */
+function fetchData(cb){
+  dbg("Polling...");
+  fetch(DATA_URL+"?t="+Date.now(),{cache:"no-store"})
+    .then(function(r){ return r.text(); })
+    .then(function(t){
+      var d=JSON.parse(t);
+      cb(d&&d.ts?d:null);
+    })
+    .catch(function(e){ dbg("ERR: "+e.message); cb(null); });
+}
+function applyData(d){
+  if(!d||!d.ts||!d.cpts) return;
+  var key=d.ts+"|"+(d.cpts||[]).length;
+  if(key===_lastKey){ dbg("no change"); return; }
+  _lastKey=key;
+  _data=d;
+  _shiftType=d.shift_type||"WEEKDAY";
+  document.getElementById("waiting").style.display="none";
+  document.getElementById("boardWrap").style.display="block";
+  _lastAdvanced=null; _activeTime="all";
+  buildTabs();
+  autoAdvance();
+  renderSections();
+  updateNextBanner();
+  updateStats();
+  startLive();
+  startScroll();
+  document.getElementById("tvLastUpdated").textContent="Updated: "+d.ts+(d.staffing_loaded?" | Staffing: "+d.staffing_loaded:"");
+  dbg("Applied "+d.cpts.length+" CPT slots | "+_shiftType);
+}
+function poll(){
+  fetchData(function(d){
+    if(d) applyData(d);
+    else document.getElementById("pollStatus").textContent="Last checked: "+new Date().toLocaleTimeString("en-GB");
+  });
+}
+poll();
+setInterval(poll,15000);
+
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="visible"){ dbg("Visibility restored — forcing poll"); poll(); }
+});
+
+// Hard resets
+(function(){
+  var VER="v202507292300";
+  var _reloaded={};
+  setInterval(function(){
+    var now=new Date(), h=now.getHours(), m=now.getMinutes();
+    var key=now.toDateString()+"-"+h+"-"+Math.floor(m/5);
+    var isReset=(h===4&&m>=50)||(h===18&&m>=30&&m<=34);
+    if(isReset&&!_reloaded[key]){ _reloaded[key]=true; dbg("Scheduled reset"); setTimeout(function(){ location.reload(true); },2000); return; }
+    fetch(location.href+"?_="+Date.now(),{cache:"no-store"})
+      .then(function(r){ return r.text(); })
+      .then(function(html){ var mv=html.match(/<!-- (v\d+) -->/); if(mv&&mv[1]!==VER){ dbg("New version — reloading"); location.reload(true); } })
+      .catch(function(){});
+  },60000);
+})();
+
+dbg("Staffing Board v1 ready");
+</script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BRS1 CPT Staffing — Admin</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #0d1117; color: #e6edf3; min-height: 100vh; }
+
+.header { background: linear-gradient(135deg, #1e3a5f, #1a2f50); border-bottom: 3px solid #f97316;
+          padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; }
+.logo { font-size: 24px; font-weight: 900; color: #f97316; font-style: italic; }
+.header-title { font-size: 18px; font-weight: 700; color: #fff; margin-left: 14px; }
+.header-right { display: flex; gap: 10px; }
+.btn { padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+       border: none; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { background: #f97316; color: #fff; }
+.btn-primary:hover { background: #ea6c0a; }
+.btn-secondary { background: #1f2937; color: #9ca3af; border: 1px solid #374151; }
+.btn-secondary:hover { border-color: #f97316; color: #f97316; }
+.btn-success { background: #16a34a; color: #fff; }
+.btn-success:hover { background: #15803d; }
+.btn-danger { background: #dc2626; color: #fff; }
+.btn-danger:hover { background: #b91c1c; }
+
+.main { padding: 24px 28px; max-width: 1200px; margin: 0 auto; }
+.section { background: #161b22; border: 1px solid #21262d; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+.section-title { font-size: 15px; font-weight: 700; color: #f97316; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+/* STATUS CARDS */
+.status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.status-card { background: #0d1117; border: 1px solid #21262d; border-radius: 10px; padding: 14px 18px; }
+.status-card-label { font-size: 11px; color: #4b5563; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.status-card-value { font-size: 20px; font-weight: 700; color: #f97316; }
+.status-card-value.green { color: #4ade80; }
+.status-card-value.red { color: #f87171; }
+.status-card-value.blue { color: #60a5fa; }
+.status-card-sub { font-size: 11px; color: #4b5563; margin-top: 2px; }
+
+/* STEP INSTRUCTIONS */
+.steps { display: flex; flex-direction: column; gap: 10px; }
+.step { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; background: #0d1117; border: 1px solid #21262d; border-radius: 8px; }
+.step-num { background: #f97316; color: #fff; font-size: 12px; font-weight: 800; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.step-num.done { background: #16a34a; }
+.step-content { flex: 1; }
+.step-title { font-size: 13px; font-weight: 700; color: #e2e8f0; }
+.step-desc { font-size: 12px; color: #6b7280; margin-top: 3px; }
+.step-action { margin-top: 8px; }
+
+/* LOG */
+.log-area { background: #0d1117; border: 1px solid #21262d; border-radius: 8px; padding: 12px;
+            font-family: 'Courier New', monospace; font-size: 12px; color: #4ade80;
+            height: 200px; overflow-y: auto; white-space: pre-wrap; }
+.log-area .log-err { color: #f87171; }
+.log-area .log-warn { color: #fbbf24; }
+.log-area .log-info { color: #60a5fa; }
+
+/* CPT PREVIEW TABLE */
+.preview-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.preview-table th { background: #1f2937; color: #9ca3af; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; padding: 8px 10px; text-align: left; border-bottom: 1px solid #21262d; }
+.preview-table td { padding: 8px 10px; border-bottom: 1px solid #161b22; }
+.preview-table tr:hover td { background: #161b22; }
+.badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 12px; }
+.badge-cpt { background: #f97316; color: #fff; }
+.badge-sweeper { background: #374151; color: #9ca3af; }
+.badge-shortfall { background: #dc2626; color: #fff; }
+
+/* TOGGLE */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #21262d; }
+.toggle-row:last-child { border-bottom: none; }
+.toggle-label { font-size: 13px; color: #e2e8f0; }
+.toggle-sub { font-size: 11px; color: #4b5563; margin-top: 2px; }
+
+input[type="file"] { display: none; }
+.file-label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; background: #1f2937; border: 1px dashed #374151; border-radius: 8px; cursor: pointer; font-size: 13px; color: #9ca3af; transition: all 0.2s; }
+.file-label:hover { border-color: #f97316; color: #f97316; }
+.file-label.loaded { border-color: #16a34a; color: #4ade80; background: #0a1f12; }
+
+.url-input { background: #0d1117; border: 1px solid #374151; border-radius: 7px; padding: 8px 12px; font-size: 12px; color: #e2e8f0; font-family: monospace; width: 100%; margin-top: 4px; }
+.url-input:focus { outline: none; border-color: #f97316; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center;gap:0">
+    <span class="logo">amazon</span>
+    <span class="header-title">&nbsp;BRS1 CPT Staffing — Admin Panel</span>
+  </div>
+  <div class="header-right">
+    <a class="btn btn-secondary" href="tv.html" target="_blank">📺 TV Board</a>
+    <button class="btn btn-primary" id="publishBtn" onclick="publishToGitHub()">🚀 Publish to TV</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- STATUS CARDS -->
+  <div class="status-grid">
+    <div class="status-card">
+      <div class="status-card-label">Staffing Board</div>
+      <div class="status-card-value" id="staffingStatus">Not loaded</div>
+      <div class="status-card-sub" id="staffingDetail">Upload Book.xlsx or connect script</div>
+    </div>
+    <div class="status-card">
+      <div class="status-card-label">CPT Schedule</div>
+      <div class="status-card-value" id="atropsStatus">Not loaded</div>
+      <div class="status-card-sub" id="atropsDetail">Run Python script to fetch</div>
+    </div>
+    <div class="status-card">
+      <div class="status-card-label">Chute Allocations</div>
+      <div class="status-card-value" id="stemStatus">Not loaded</div>
+      <div class="status-card-sub" id="stemDetail">From STEM equipment page</div>
+    </div>
+    <div class="status-card">
+      <div class="status-card-label">Dock Status</div>
+      <div class="status-card-value" id="sspStatus">Not loaded</div>
+      <div class="status-card-sub" id="sspDetail">Bay numbers from SSP</div>
+    </div>
+    <div class="status-card">
+      <div class="status-card-label">Last Published</div>
+      <div class="status-card-value blue" id="lastPublished">Never</div>
+      <div class="status-card-sub" id="lastPublishedDetail">—</div>
+    </div>
+    <div class="status-card">
+      <div class="status-card-label">Associates Assigned</div>
+      <div class="status-card-value green" id="totalAssigned">0</div>
+      <div class="status-card-sub" id="shortfallCount">0 shortfalls</div>
+    </div>
+  </div>
+
+  <!-- HOW TO USE -->
+  <div class="section">
+    <div class="section-title">📋 How to Run This Shift</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Complete staffing board by 19:00</div>
+          <div class="step-desc">Fill in Book.xlsx with all associates in their areas. The script reads this automatically.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">Open your browser and log in with Midway</div>
+          <div class="step-desc">Make sure you're logged in to ATROPS, STEM and SSP Dock. The script uses your active browser session.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">Run the BRS1 Staffing Tool</div>
+          <div class="step-desc">Double-click the desktop shortcut (or run run.bat). It will pull all data, generate assignments and push to GitHub automatically.</div>
+          <div class="step-action">
+            <span style="font-family:monospace;font-size:11px;color:#4ade80;background:#0a1f12;padding:3px 8px;border-radius:4px;">C:\BRS1-Staffing\run.bat</span>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">Board goes live on TV screens</div>
+          <div class="step-desc">TV screens auto-refresh every 15 seconds. Associates will see their assigned chutes within moments of publishing.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">If staffing changes — re-run the tool</div>
+          <div class="step-desc">When you move associates between areas, re-run the tool. Assignments recalculate and the board updates automatically.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANUAL UPLOAD (fallback) -->
+  <div class="section">
+    <div class="section-title">📂 Manual Data Load (Fallback)</div>
+    <p style="font-size:12px;color:#6b7280;margin-bottom:14px;">If the Python script isn't available, you can manually upload a generated assignments.json file here.</p>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <label class="file-label" id="jsonFileLabel" for="jsonFileInput">
+        📄 Upload assignments.json
+      </label>
+      <input type="file" id="jsonFileInput" accept=".json" onchange="loadJsonFile(event)">
+      <button class="btn btn-success" id="manualPublishBtn" onclick="publishToGitHub()" disabled>🚀 Publish Loaded Data</button>
+    </div>
+    <div id="manualLoadStatus" style="font-size:12px;color:#4b5563;margin-top:8px;"></div>
+  </div>
+
+  <!-- GITHUB CONFIG -->
+  <div class="section">
+    <div class="section-title">⚙️ GitHub Configuration</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div>
+        <div style="font-size:12px;color:#9ca3af;margin-bottom:4px;">GitHub Token</div>
+        <input type="password" class="url-input" id="ghToken" placeholder="ghp_xxxxxxxxxxxx" oninput="saveConfig()">
+        <div style="font-size:11px;color:#4b5563;margin-top:3px;">Stored locally in your browser only</div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:#9ca3af;margin-bottom:4px;">Repository</div>
+        <input type="text" class="url-input" id="ghRepo" value="santojef/brs1-cpt-staffing" oninput="saveConfig()">
+      </div>
+    </div>
+  </div>
+
+  <!-- ASSIGNMENT PREVIEW -->
+  <div class="section" id="previewSection" style="display:none">
+    <div class="section-title">👀 Assignment Preview</div>
+    <div id="previewContent"></div>
+  </div>
+
+  <!-- LOG -->
+  <div class="section">
+    <div class="section-title">📝 Activity Log</div>
+    <div class="log-area" id="logArea">BRS1 CPT Staffing Admin — ready.
+</div>
+  </div>
+
+</div>
+
+<script>
+var _loadedData = null;
+
+function log(msg, type){
+  var el = document.getElementById("logArea");
+  var ts = new Date().toLocaleTimeString("en-GB");
+  var cls = type==="err"?"log-err":type==="warn"?"log-warn":type==="info"?"log-info":"";
+  var line = ts + " — " + msg;
+  el.innerHTML += (cls?"<span class='"+cls+"'>"+line+"</span>":line) + "\n";
+  el.scrollTop = el.scrollHeight;
+}
+
+function saveConfig(){
+  localStorage.setItem("brs1_gh_token", document.getElementById("ghToken").value);
+  localStorage.setItem("brs1_gh_repo", document.getElementById("ghRepo").value);
+}
+function loadConfig(){
+  var t=localStorage.getItem("brs1_gh_token")||"";
+  var r=localStorage.getItem("brs1_gh_repo")||"santojef/brs1-cpt-staffing";
+  document.getElementById("ghToken").value=t;
+  document.getElementById("ghRepo").value=r;
+}
+loadConfig();
+
+function loadJsonFile(event){
+  var file=event.target.files[0];
+  if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var d=JSON.parse(e.target.result);
+      if(!d.cpts){ log("Invalid file — missing cpts array","err"); return; }
+      _loadedData=d;
+      document.getElementById("jsonFileLabel").className="file-label loaded";
+      document.getElementById("jsonFileLabel").textContent="✓ "+file.name+" loaded";
+      document.getElementById("manualPublishBtn").disabled=false;
+      document.getElementById("manualLoadStatus").textContent=d.cpts.length+" CPT slots loaded | Shift: "+d.shift_type;
+      log("Loaded "+file.name+" — "+d.cpts.length+" CPTs","info");
+      renderPreview(d);
+    } catch(err){ log("JSON parse error: "+err.message,"err"); }
+  };
+  reader.readAsText(file);
+}
+
+function renderPreview(data){
+  var sec=document.getElementById("previewSection");
+  sec.style.display="block";
+  var html="<table class='preview-table'><thead><tr><th>CPT Time</th><th>Sort Code</th><th>Type</th><th>Area</th><th>Chutes</th><th>Associates</th><th>Status</th></tr></thead><tbody>";
+  (data.cpts||[]).forEach(function(cpt){
+    (cpt.runs||[]).forEach(function(run){
+      var assigned=(run.chutes||[]).filter(function(c){ return c.login; }).length;
+      var total=(run.chutes||[]).length;
+      var shortfall=assigned<total;
+      html+="<tr>"+
+        "<td style='font-weight:700;color:#f97316'>"+cpt.time+"</td>"+
+        "<td style='font-family:monospace'>"+run.sort_code+"</td>"+
+        "<td><span class='badge "+(run.is_cpt?"badge-cpt":"badge-sweeper")+"'>"+(run.is_cpt?"CPT":"Sweeper")+"</span></td>"+
+        "<td>"+run.area+"</td>"+
+        "<td>"+total+"</td>"+
+        "<td>"+assigned+"/"+total+"</td>"+
+        "<td>"+(shortfall?"<span class='badge badge-shortfall'>SHORTFALL</span>":"<span style='color:#4ade80'>✓ OK</span>")+"</td>"+
+      "</tr>";
+    });
+  });
+  html+="</tbody></table>";
+  document.getElementById("previewContent").innerHTML=html;
+
+  // Update status cards
+  var allChutes=0, allAssigned=0, shortfalls=0, associates={};
+  (data.cpts||[]).forEach(function(cpt){
+    (cpt.runs||[]).forEach(function(run){
+      (run.chutes||[]).forEach(function(c){
+        allChutes++;
+        if(c.login){ allAssigned++; associates[c.login]=1; }
+        else shortfalls++;
+      });
+    });
+  });
+  document.getElementById("totalAssigned").textContent=Object.keys(associates).length;
+  document.getElementById("shortfallCount").textContent=shortfalls+" shortfalls";
+  if(shortfalls>0) document.getElementById("shortfallCount").style.color="#f87171";
+}
+
+async function publishToGitHub(){
+  var data = _loadedData;
+  if(!data){ log("No data loaded — run the Python script or upload assignments.json","warn"); return; }
+  var token=document.getElementById("ghToken").value.trim();
+  var repo=document.getElementById("ghRepo").value.trim();
+  if(!token){ log("GitHub token not set — enter it in the Configuration section","err"); return; }
+  if(!repo){ log("Repository not set","err"); return; }
+
+  log("Publishing to GitHub ("+repo+")...","info");
+  document.getElementById("publishBtn").disabled=true;
+  document.getElementById("publishBtn").textContent="Publishing...";
+
+  try{
+    var path="data/assignments.json";
+    var apiUrl="https://api.github.com/repos/"+repo+"/contents/"+path;
+    // Get current SHA
+    var shaRes=await fetch(apiUrl,{headers:{"Authorization":"token "+token,"Accept":"application/vnd.github.v3+json"}});
+    var sha=null;
+    if(shaRes.ok){ var shaData=await shaRes.json(); sha=shaData.sha||null; }
+    // Encode content
+    var content=btoa(unescape(encodeURIComponent(JSON.stringify(data,null,2))));
+    var body={message:"BRS1 staffing update "+new Date().toLocaleTimeString("en-GB"),content:content};
+    if(sha) body.sha=sha;
+    var putRes=await fetch(apiUrl,{method:"PUT",headers:{"Authorization":"token "+token,"Accept":"application/vnd.github.v3+json","Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(putRes.ok){
+      log("✓ Published successfully — TV board will update within 15 seconds","info");
+      document.getElementById("lastPublished").textContent=new Date().toLocaleTimeString("en-GB");
+      document.getElementById("lastPublishedDetail").textContent=data.cpts.length+" CPT slots";
+    } else {
+      var err=await putRes.json();
+      log("GitHub error: "+(err.message||putRes.status),"err");
+    }
+  } catch(e){ log("Publish failed: "+e.message,"err"); }
+
+  document.getElementById("publishBtn").disabled=false;
+  document.getElementById("publishBtn").textContent="🚀 Publish to TV";
+}
+
+// Poll for script-generated data
+setInterval(function(){
+  fetch("data/assignments.json?t="+Date.now(),{cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d&&d.ts&&(!_loadedData||d.ts!==_loadedData.ts)){
+        _loadedData=d;
+        log("Script generated new data — "+d.cpts.length+" CPTs","info");
+        renderPreview(d);
+        document.getElementById("manualPublishBtn").disabled=false;
+        if(d.staffing_loaded) document.getElementById("staffingStatus").textContent="✓ Loaded";
+        if(d.atrops_loaded) document.getElementById("atropsStatus").textContent="✓ "+d.cpts.length+" CPTs";
+        if(d.stem_loaded) document.getElementById("stemStatus").textContent="✓ Loaded";
+        if(d.ssp_loaded) document.getElementById("sspStatus").textContent="✓ Loaded";
+      }
+    })
+    .catch(function(){});
+},5000);
+</script>
+</body>
+</html>
