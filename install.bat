@@ -10,21 +10,18 @@ echo.
 echo  This installer will:
 echo    1. Check Python is installed
 echo    2. Install required Python packages
-echo    3. Create a desktop shortcut
+echo    3. Authenticate with Microsoft 365
+echo    4. Create a desktop shortcut
 echo.
 pause
 
 REM ── Check Python ──
 echo.
-echo  [1/3] Checking Python...
+echo  [1/4] Checking Python...
 python --version >nul 2>&1
 if errorlevel 1 (
-    echo  Python not found. Downloading installer...
-    echo.
-    echo  Please install Python from https://www.python.org/downloads/
-    echo  Make sure to tick "Add Python to PATH" during install.
-    echo  Then re-run this installer.
-    echo.
+    echo  Python not found. Please install from https://www.python.org/downloads/
+    echo  Tick "Add Python to PATH" during install, then re-run this installer.
     start https://www.python.org/downloads/
     pause
     exit /b 1
@@ -34,17 +31,24 @@ echo  Python OK.
 
 REM ── Install packages ──
 echo.
-echo  [2/3] Installing required packages...
-pip install openpyxl requests browser_cookie3 urllib3 --upgrade -q --disable-pip-version-check
-if errorlevel 1 (
-    echo  [WARN] Some packages may not have installed correctly.
-    echo         The tool may still work for core functionality.
-)
+echo  [2/4] Installing required packages...
+pip install openpyxl requests browser_cookie3 urllib3 msal --upgrade -q --disable-pip-version-check
 echo  Packages installed.
+
+REM ── M365 Auth ──
+echo.
+echo  [3/4] Setting up Microsoft 365 access...
+echo  A browser window will open. Sign in with your Amazon account.
+echo  This is a one-time step to allow reading the Staffing Board from SharePoint.
+echo.
+cd /d "%~dp0"
+python m365_auth.py
+echo.
+echo  M365 auth step complete.
 
 REM ── Create desktop shortcut ──
 echo.
-echo  [3/3] Creating desktop shortcut...
+echo  [4/4] Creating desktop shortcut...
 set SCRIPT_DIR=%~dp0
 set SHORTCUT=%USERPROFILE%\Desktop\BRS1 Staffing Tool.lnk
 set TARGET=%SCRIPT_DIR%run.bat
@@ -52,24 +56,20 @@ set TARGET=%SCRIPT_DIR%run.bat
 powershell -Command "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut('%SHORTCUT%'); $s.TargetPath = '%TARGET%'; $s.WorkingDirectory = '%SCRIPT_DIR%'; $s.Description = 'BRS1 CPT Staffing Tool'; $s.Save()"
 
 if exist "%SHORTCUT%" (
-    echo  Desktop shortcut created: "BRS1 Staffing Tool"
+    echo  Desktop shortcut created.
 ) else (
-    echo  [WARN] Could not create shortcut automatically.
-    echo         You can run the tool directly from: %SCRIPT_DIR%run.bat
+    echo  [WARN] Shortcut not created — run %SCRIPT_DIR%run.bat directly.
 )
 
 echo.
 echo  ================================================
 echo  SETUP COMPLETE
 echo.
-echo  Next steps:
-echo    1. Add your GitHub token to: %SCRIPT_DIR%token.txt
-echo       (Create the file if it doesn't exist, paste token on line 1)
-echo.
-echo    2. Double-click "BRS1 Staffing Tool" on your desktop to run
-echo.
-echo    3. Make sure Book.xlsx is open and staffing is filled in
-echo       before running the tool
+echo  How to use each shift:
+echo    1. Make sure Staffing Board is filled in by 19:00
+echo    2. Double-click "BRS1 Staffing Tool" on desktop
+echo    3. TV board updates within 15 seconds
+echo    4. Re-run any time staffing changes
 echo  ================================================
 echo.
 pause
